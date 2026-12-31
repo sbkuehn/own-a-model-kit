@@ -137,7 +137,48 @@ Try a ticket the model has never seen:
 python ask.py "I need a refund for last month"
 ```
 
-You're looking for one of the three queue names, and `billing` is the right one here. Try a few more of your own. Six examples prove the plumbing works, but they won't make the model reliable, so expect some misses.
+The answer is a single queue name:
+
+```text
+billing
+```
+
+You now have a small model that reads a ticket in plain English, then tells you which queue should get the work. It runs on your own machine, with no API key and no charge per request.
+
+### More tickets to try
+
+None of these are in `tickets.jsonl`:
+
+```bash
+python ask.py "My authenticator app stopped sending codes"
+python ask.py "The wifi in the conference room keeps cutting out"
+```
+
+Example output:
+
+```text
+identity
+network
+```
+
+The training file never mentions refunds, authenticator apps, or wifi. The model connects those words to the right queue from what it already knew about language, plus your six examples.
+
+### What to test next
+
+Good tests go past the easy ones. Compare each answer with the queue you'd pick yourself:
+
+| What you're testing | Try this ticket | Queue you want |
+| --- | --- | --- |
+| New wording | `"Why did my bill go up this month?"` | `billing` |
+| New wording | `"I got a new phone and can't sign in"` | `identity` |
+| New wording | `"Websites won't load from my desk"` | `network` |
+| Typos | `"cant conect to the vpn"` | `network` |
+| Two problems at once | `"I can't log in to download my invoice"` | You decide, then see if the model agrees |
+| Something off topic | `"The coffee machine is broken"` | None of them |
+
+Watch that last one closely. The model only knows three queues, so it will probably pick one anyway. If you need a "none of these" answer, add an `other` queue with its own examples to `tickets.jsonl`, then train again.
+
+Six examples prove the plumbing works, but they won't make the model reliable, so expect some misses. Every miss is a good candidate for your training file.
 
 ## Step 7: Serve it as an API (optional)
 
