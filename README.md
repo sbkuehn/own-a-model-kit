@@ -1,4 +1,4 @@
-# own-a-model-kit
+# Own a Model Kit
 
 Companion code for my post, **I Want to Own the Model: The Case for Open Weights**, on [Wrong Roads Worth Taking](https://wrongroadsworthtaking.com).
 
