@@ -1,0 +1,6 @@
+{"text": "I was charged twice in November", "queue": "billing"}
+{"text": "My invoice has the wrong PO number", "queue": "billing"}
+{"text": "MFA prompt never shows up on my phone", "queue": "identity"}
+{"text": "Locked out after changing my password", "queue": "identity"}
+{"text": "VPN drops every ten minutes", "queue": "network"}
+{"text": "Can't reach the file server from home", "queue": "network"}

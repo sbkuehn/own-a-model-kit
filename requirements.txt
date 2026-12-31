@@ -1,0 +1,5 @@
+torch>=2.16
+transformers>=5.27
+trl>=1.21
+peft>=0.22
+datasets>=5.2
