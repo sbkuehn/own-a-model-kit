@@ -238,4 +238,49 @@ To try a different model, change `Qwen/Qwen3-0.6B` in `peek.py`, `train.py`, `as
 
 ## Clean up
 
-Delete the project folder to remove the code, packages, and adapter. The downloaded model sits in your Hugging Face cache, at `~/.cache/huggingface/hub` on Mac and Linux or `%USERPROFILE%\.cache\huggingface\hub` on Windows. Delete the `models--Qwen--Qwen3-0.6B` folder in there to get that space back.
+Paste this from inside the `own-a-model-kit` folder. It deletes the Python environments, your trained `ticket-router` adapter, and the downloaded model. There's no undo, so copy `ticket-router` somewhere else first if you want to keep it. Your code and `tickets.jsonl` stay put.
+
+**Mac or Linux:**
+
+```bash
+if [ -f train.py ] && [ -f own_or_rent.py ]; then
+  deactivate 2>/dev/null
+  HUB="${HF_HUB_CACHE:-${HF_HOME:-$HOME/.cache/huggingface}/hub}"
+  rm -rf .venv .venv-serve ticket-router __pycache__
+  rm -rf "$HUB/models--Qwen--Qwen3-0.6B" "$HUB/.locks/models--Qwen--Qwen3-0.6B"
+  echo "All cleaned up."
+else
+  echo "Nothing deleted. Run this from inside the own-a-model-kit folder."
+fi
+```
+
+**Windows**, in PowerShell:
+
+```powershell
+if ((Test-Path train.py) -and (Test-Path own_or_rent.py)) {
+  if (Get-Command deactivate -ErrorAction SilentlyContinue) { deactivate }
+  $hfHome = if ($env:HF_HOME) { $env:HF_HOME } else { "$HOME\.cache\huggingface" }
+  $hub = if ($env:HF_HUB_CACHE) { $env:HF_HUB_CACHE } else { "$hfHome\hub" }
+  $targets = ".venv", ".venv-serve", "ticket-router", "__pycache__", "$hub\models--Qwen--Qwen3-0.6B", "$hub\.locks\models--Qwen--Qwen3-0.6B"
+  $targets | Where-Object { Test-Path $_ } | ForEach-Object { Remove-Item $_ -Recurse -Force }
+  Write-Host "All cleaned up."
+} else {
+  Write-Host "Nothing deleted. Run this from inside the own-a-model-kit folder."
+}
+```
+
+Want to run the kit again later? Start from the environment commands in Step 2.
+
+**If you trained on your own tickets:** the Datasets library keeps a converted copy of them outside this folder, at `~/.cache/huggingface/datasets/json`. The script leaves that folder alone because other projects may share it. If nothing else on your machine uses it, delete it too:
+
+```bash
+rm -rf ~/.cache/huggingface/datasets/json
+```
+
+On Windows:
+
+```powershell
+Remove-Item "$HOME\.cache\huggingface\datasets\json" -Recurse -Force
+```
+
+To remove the code as well, delete the `own-a-model-kit` folder.
