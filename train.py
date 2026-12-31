@@ -20,7 +20,7 @@ trainer = SFTTrainer(
         per_device_train_batch_size=2,
         learning_rate=2e-4,
         logging_steps=5,
-        bf16=torch.cuda.is_available(),   # laptops without an NVIDIA GPU need this off
+        bf16=torch.cuda.is_available(),   # only turns on for NVIDIA GPUs
         report_to="none",
     ),
 )

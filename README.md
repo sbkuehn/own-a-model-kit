@@ -6,9 +6,9 @@ Shannon Eldridge-Kuehn, December 31, 2026
 
 Download a small open-weight model, teach it to route support tickets, then work out whether owning one beats paying for an API. Steps 1 through 6 run on an ordinary laptop. Step 7 needs a Linux machine with an NVIDIA GPU. Step 8 is just math.
 
-## What's here
+## What's inside
 
-| File | What it does | Used in |
+| File | What it does | Where |
 | --- | --- | --- |
 | `requirements.txt` | The Python packages you need | Step 2 |
 | `peek.py` | Downloads Qwen3-0.6B and shows you the numbers inside | Step 3 |
@@ -17,6 +17,7 @@ Download a small open-weight model, teach it to route support tickets, then work
 | `ask.py` | Asks your tuned model where a new ticket belongs | Step 6 |
 | `serve.sh` | Serves the model as an API with vLLM | Step 7 |
 | `own_or_rent.py` | Break-even math for RunPod, AWS, Azure, and Google Cloud | Step 8 |
+| `cleanup.py` | Removes the environments, adapter, model, and cached tickets | Cleanup |
 
 ## Step 1: Install Python and Git
 
@@ -50,7 +51,7 @@ sudo apt install -y python3 python3-venv git
 python3 --version
 ```
 
-If that last command shows something older than 3.11, install a newer Python before you go on.
+If that last command shows something older than 3.11, install a newer Python before Step 2.
 
 ## Step 2: Get the code and install the packages
 
@@ -83,7 +84,7 @@ If PowerShell refuses to run the activate script, allow scripts for this window 
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 ```
 
-Have an NVIDIA card in that Windows machine? Install torch first with the command from [PyTorch's setup page](https://pytorch.org/get-started/locally/). Without one, skip that part. Either way, finish with:
+Have an NVIDIA card in that Windows machine? Install torch first with the command from [PyTorch's setup page](https://pytorch.org/get-started/locally/). Without one, skip that part. Either way, finish by running:
 
 ```powershell
 pip install -r requirements.txt
@@ -165,16 +166,16 @@ The training file never mentions refunds, authenticator apps, or wifi. The model
 
 ### What to test next
 
-Good tests go past the easy ones. Compare each answer with the queue you'd pick yourself:
+Good tests get harder as you go. Compare each answer with the queue you'd pick yourself:
 
 | What you're testing | Try this ticket | Queue you want |
 | --- | --- | --- |
 | New wording | `"Why did my bill go up this month?"` | `billing` |
-| New wording | `"I got a new phone and can't sign in"` | `identity` |
+| New wording | `"I can't sign in after getting a new phone"` | `identity` |
 | New wording | `"Websites won't load from my desk"` | `network` |
 | Typos | `"cant conect to the vpn"` | `network` |
 | Two problems at once | `"I can't log in to download my invoice"` | You decide, then see if the model agrees |
-| Something off topic | `"The coffee machine is broken"` | None of them |
+| Something off topic | `"The coffee machine is broken"` | No match |
 
 Watch that last one closely. The model only knows three queues, so it will probably pick one anyway. If you need a "none of these" answer, add an `other` queue with its own examples to `tickets.jsonl`, then train again.
 
@@ -207,7 +208,7 @@ The answer is in the `text` field of the response. Press Ctrl+C in the first ter
 python own_or_rent.py
 ```
 
-For each GPU, you'll see how many requests a month it takes before owning beats each API, along with the speed you'd need. If that speed is more than your GPU can handle, you won't break even on one.
+For each GPU, you'll see how many requests a month it takes before owning beats each API, along with the speed you'd need. If that speed is more than your GPU can handle, one GPU won't break even.
 
 Open the script and change the numbers at the top to match your world:
 
@@ -221,7 +222,7 @@ Google Cloud's line covers a machine with eight H100s, so don't compare it one t
 
 1. Replace the lines in `tickets.jsonl` with your own examples. Start with a few hundred that a human has checked, with names, account numbers, and anything else sensitive removed.
 2. Keep some examples out of the file so you can test with them later.
-3. Keep queue names short. `ask.py` stops after five tokens, so raise `max_new_tokens` if longer names get cut off.
+3. Keep queue names short. `ask.py` stops after five tokens, so raise `max_new_tokens` if longer names come back incomplete.
 4. Delete the old `ticket-router` folder, then run steps 5 and 6 again.
 5. Run your held-back examples through `ask.py` and count how many it gets right.
 
@@ -229,16 +230,54 @@ To try a different model, change `Qwen/Qwen3-0.6B` in `peek.py`, `train.py`, `as
 
 ## If something goes wrong
 
-| What you see | Try this |
+| What you see | The fix |
 | --- | --- |
 | `ModuleNotFoundError` | Activate the environment again, then rerun `pip install -r requirements.txt` |
 | `ask.py` can't find `ticket-router` | Run `train.py` first, from this same folder |
 | Out of memory while training | Set `per_device_train_batch_size=1` in `train.py`, then close other apps |
 | Answers that aren't queue names | Add more examples before you change any settings |
 
-## Clean up
+## Cleanup
 
-Paste this from inside the `own-a-model-kit` folder. It deletes the Python environments, your trained `ticket-router` adapter, and the downloaded model. There's no undo, so copy `ticket-router` somewhere else first if you want to keep it. Your code and `tickets.jsonl` stay put.
+`cleanup.py` removes the Python environments, your trained `ticket-router` adapter, the downloaded model, and the cached copy of your training tickets. Your code and `tickets.jsonl` stay put. Start with a dry run, which prints the list without deleting anything:
+
+```bash
+python cleanup.py --dry-run
+```
+
+When the list looks right, run the real thing. You'll get a yes or no question before anything goes away, because deleted files can't be recovered:
+
+```bash
+python cleanup.py
+```
+
+On Windows, leave the environment first, since Windows can't delete a Python that's still running:
+
+```powershell
+deactivate
+py -3.13 cleanup.py
+```
+
+| Option | What it does |
+| --- | --- |
+| `--dry-run` | Prints the list, deletes nothing |
+| `--keep-adapter` | Keeps your trained `ticket-router` folder |
+| `--keep-model` | Keeps the downloaded Qwen model |
+| `--yes` | Skips the yes or no question |
+
+You can combine options. To save your adapter and the model while clearing everything else:
+
+```bash
+python cleanup.py --keep-adapter --keep-model
+```
+
+The script finds cached tickets by looking for JSON data with exactly two columns, `text` and `queue`. If another project uses those same column names, check the list carefully before you say yes.
+
+Want to run the kit again later? Start from the environment commands in Step 2.
+
+### Cleanup without Python
+
+Prefer to paste commands? Run these from inside the `own-a-model-kit` folder. They delete right away without asking, so copy `ticket-router` somewhere safe first if you still need your adapter.
 
 **Mac or Linux:**
 
@@ -248,7 +287,7 @@ if [ -f train.py ] && [ -f own_or_rent.py ]; then
   HUB="${HF_HUB_CACHE:-${HF_HOME:-$HOME/.cache/huggingface}/hub}"
   rm -rf .venv .venv-serve ticket-router __pycache__
   rm -rf "$HUB/models--Qwen--Qwen3-0.6B" "$HUB/.locks/models--Qwen--Qwen3-0.6B"
-  echo "All cleaned up."
+  echo "Cleanup finished."
 else
   echo "Nothing deleted. Run this from inside the own-a-model-kit folder."
 fi
@@ -263,15 +302,13 @@ if ((Test-Path train.py) -and (Test-Path own_or_rent.py)) {
   $hub = if ($env:HF_HUB_CACHE) { $env:HF_HUB_CACHE } else { "$hfHome\hub" }
   $targets = ".venv", ".venv-serve", "ticket-router", "__pycache__", "$hub\models--Qwen--Qwen3-0.6B", "$hub\.locks\models--Qwen--Qwen3-0.6B"
   $targets | Where-Object { Test-Path $_ } | ForEach-Object { Remove-Item $_ -Recurse -Force }
-  Write-Host "All cleaned up."
+  Write-Host "Cleanup finished."
 } else {
   Write-Host "Nothing deleted. Run this from inside the own-a-model-kit folder."
 }
 ```
 
-Want to run the kit again later? Start from the environment commands in Step 2.
-
-**If you trained on your own tickets:** the Datasets library keeps a converted copy of them outside this folder, at `~/.cache/huggingface/datasets/json`. The script leaves that folder alone because other projects may share it. If nothing else on your machine uses it, delete it too:
+**If you trained on your own tickets:** the Datasets library keeps a converted copy outside this folder, at `~/.cache/huggingface/datasets/json`. The pasted commands skip that copy, because other projects may share the same folder. `cleanup.py` handles the tickets for you. To delete the whole shared folder by hand:
 
 ```bash
 rm -rf ~/.cache/huggingface/datasets/json

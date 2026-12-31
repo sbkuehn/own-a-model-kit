@@ -52,7 +52,7 @@ def main():
     targets = [t for t in targets if t.is_dir() and not t.is_symlink()]
 
     if not targets:
-        print("Nothing to clean up.")
+        print("Nothing left to delete.")
         return
 
     print("This will delete:\n")
@@ -70,7 +70,7 @@ def main():
 
     if not args.yes:
         try:
-            answer = input("\nThere's no undo. Delete all of this? [y/N] ")
+            answer = input("\nThere's no undo. Delete these folders? [y/N] ")
         except EOFError:
             answer = ""
         if answer.strip().lower() not in ("y", "yes"):
@@ -85,8 +85,8 @@ def main():
             failed = True
             print(f"Couldn't delete {target}: {error}")
     if failed:
-        sys.exit("Some folders are still there. Close anything using them, then try again.")
-    print("All cleaned up. If your prompt still shows (.venv), run: deactivate")
+        sys.exit("Some folders wouldn't delete. Close anything using them, then try again.")
+    print("Cleanup finished. If your prompt still shows (.venv), run: deactivate")
 
 
 if __name__ == "__main__":
