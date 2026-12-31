@@ -1,6 +1,6 @@
 # Own a Model Kit
 
-Companion code for my post, **I Want to Own the Model: The Case for Open Weights**, on [Wrong Roads Worth Taking](https://wrongroadsworthtaking.com).
+Companion code for my post, **[I Want to Own the Model: The Case for Open Weights](https://wrongroadsworthtaking.com/post/i-want-to-own-the-model-the-case-for-open-weights/)**, on [Wrong Roads Worth Taking](https://wrongroadsworthtaking.com).
 
 Shannon Eldridge-Kuehn, December 31, 2026
 
